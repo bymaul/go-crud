@@ -124,44 +124,77 @@ go test ./internal/user/ -run TestRepository -v
 
 ## API Endpoints
 
-### Authentication
+All endpoints are versioned under `/api/v1/`.
+
+### Authentication (Public)
 
 | Method | Path | Body | Description |
 |--------|------|------|-------------|
-| `POST` | `/api/v1/auth/register` | `{"name", "email", "password"}` | Register new user |
+| `POST` | `/api/v1/auth/register` | `{"name", "email", "password"}` | Register new user (default role: `user`) |
 | `POST` | `/api/v1/auth/login` | `{"email", "password"}` | Login and get tokens |
 | `POST` | `/api/v1/auth/refresh` | `{"refresh_token"}` | Refresh access token |
 
-### Users
+### Users (Authenticated)
 
-| Method | Path | Body | Description |
-|--------|------|------|-------------|
-| `POST` | `/api/v1/users` | `{"name", "email", "password"}` | Create user |
-| `GET` | `/api/v1/users?page=1&limit=20` | - | List users (paginated) |
-| `GET` | `/api/v1/users/{id}` | - | Get user by ID |
-| `PUT` | `/api/v1/users/{id}` | `{"name"?, "email"?}` | Update user |
-| `DELETE` | `/api/v1/users/{id}` | - | Delete user |
+| Method | Path | Body | Roles | Description |
+|--------|------|------|-------|-------------|
+| `GET` | `/api/v1/users?page=1&limit=20` | - | any | List users (paginated) |
+| `GET` | `/api/v1/users/{id}` | - | any | Get user by ID |
+| `POST` | `/api/v1/users` | `{"name", "email", "password"}` | any | Create user |
+| `PUT` | `/api/v1/users/{id}` | `{"name"?, "email"?, "role"?}` | self / admin | Update user (role change: admin only) |
+| `DELETE` | `/api/v1/users/{id}` | - | admin | Delete user |
 
-### Posts
+### Posts (Authenticated)
 
-| Method | Path | Body | Description |
-|--------|------|------|-------------|
-| `POST` | `/api/v1/posts` | `{"user_id", "title", "content"}` | Create post |
-| `GET` | `/api/v1/posts?page=1&limit=20` | - | List all posts (paginated) |
-| `GET` | `/api/v1/posts?user_id={id}&page=1&limit=20` | - | List posts by user (paginated) |
-| `GET` | `/api/v1/posts/{id}` | - | Get post by ID |
-| `PUT` | `/api/v1/posts/{id}` | `{"title"?, "content"?}` | Update post |
-| `DELETE` | `/api/v1/posts/{id}` | - | Delete post |
+| Method | Path | Body | Roles | Description |
+|--------|------|------|-------|-------------|
+| `GET` | `/api/v1/posts?page=1&limit=20` | - | any | List all posts (paginated) |
+| `GET` | `/api/v1/posts?user_id={id}&page=1&limit=20` | - | any | List posts by user (paginated) |
+| `GET` | `/api/v1/posts/{id}` | - | any | Get post by ID |
+| `POST` | `/api/v1/posts` | `{"title", "content"}` | any | Create post (user_id from token) |
+| `PUT` | `/api/v1/posts/{id}` | `{"title"?, "content"?}` | owner / admin | Update post |
+| `DELETE` | `/api/v1/posts/{id}` | - | owner / admin | Delete post |
 
-### Comments
+### Comments (Authenticated)
 
-| Method | Path | Body | Description |
-|--------|------|------|-------------|
-| `POST` | `/api/v1/comments` | `{"post_id", "user_id", "body"}` | Create comment |
-| `GET` | `/api/v1/comments?post_id={id}&page=1&limit=20` | - | List comments by post (paginated) |
-| `GET` | `/api/v1/comments/{id}` | - | Get comment by ID |
-| `PUT` | `/api/v1/comments/{id}` | `{"body"?}` | Update comment |
-| `DELETE` | `/api/v1/comments/{id}` | - | Delete comment |
+| Method | Path | Body | Roles | Description |
+|--------|------|------|-------|-------------|
+| `GET` | `/api/v1/comments?post_id={id}&page=1&limit=20` | - | any | List comments by post (paginated) |
+| `GET` | `/api/v1/comments/{id}` | - | any | Get comment by ID |
+| `POST` | `/api/v1/comments` | `{"post_id", "body"}` | any | Create comment (user_id from token) |
+| `PUT` | `/api/v1/comments/{id}` | `{"body"?}` | owner / admin | Update comment |
+| `DELETE` | `/api/v1/comments/{id}` | - | owner / admin | Delete comment |
+
+## RBAC (Role-Based Access Control)
+
+### Roles
+
+| Role | Description |
+|------|-------------|
+| `admin` | Full access to all resources. Can manage users, edit/delete any content. |
+| `editor` | Can edit/delete any post or comment (content moderation). Cannot manage users. |
+| `user` | Standard user. Can create content and only modify their own resources. |
+
+### Permissions Matrix
+
+| Action | User | Editor | Admin |
+|--------|------|--------|-------|
+| Create post | Own | Any | Any |
+| Edit/Delete post | Own only | Any | Any |
+| Create comment | Own | Any | Any |
+| Edit/Delete comment | Own only | Any | Any |
+| Delete user | Self only | No | Any |
+| Edit user role | No | No | Any |
+
+### Authentication
+
+All protected endpoints require a Bearer token:
+
+```
+Authorization: Bearer <access_token>
+```
+
+The token is obtained via `/api/v1/auth/login` or `/api/v1/auth/register`.
 
 ### Pagination
 
