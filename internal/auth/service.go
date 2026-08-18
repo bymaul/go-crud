@@ -79,7 +79,7 @@ func (s *Service) Login(ctx context.Context, req LoginRequest) (*TokenPair, erro
 		return nil, ErrInvalidCredentials
 	}
 
-	return s.generateTokenPair(ctx, u.ID, u.Email)
+	return s.generateTokenPair(ctx, u.ID, u.Email, u.Role)
 }
 
 func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, error) {
@@ -105,15 +105,15 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, 
 	_ = token
 	_ = token.UserID
 
-	return s.generateTokenPair(ctx, u.ID, u.Email)
+	return s.generateTokenPair(ctx, u.ID, u.Email, u.Role)
 }
 
 func (s *Service) ValidateAccessToken(tokenStr string) (*Claims, error) {
 	return ValidateToken(tokenStr, s.secret)
 }
 
-func (s *Service) generateTokenPair(ctx context.Context, userID, email string) (*TokenPair, error) {
-	accessToken, err := GenerateAccessToken(userID, email, s.secret, s.accessExp)
+func (s *Service) generateTokenPair(ctx context.Context, userID, email, role string) (*TokenPair, error) {
+	accessToken, err := GenerateAccessToken(userID, email, role, s.secret, s.accessExp)
 	if err != nil {
 		return nil, fmt.Errorf("generating access token: %w", err)
 	}

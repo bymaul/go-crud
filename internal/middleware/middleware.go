@@ -14,6 +14,7 @@ type contextKey string
 
 const RequestIDKey contextKey = "request_id"
 const UserIDKey contextKey = "user_id"
+const RoleKey contextKey = "role"
 
 func Chain(h http.Handler, mws ...func(http.Handler) http.Handler) http.Handler {
 	for i := len(mws) - 1; i >= 0; i-- {

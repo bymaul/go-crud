@@ -7,10 +7,11 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func GenerateAccessToken(userID, email, secret string, expiry time.Duration) (string, error) {
+func GenerateAccessToken(userID, email, role, secret string, expiry time.Duration) (string, error) {
 	claims := jwt.MapClaims{
 		"user_id": userID,
 		"email":   email,
+		"role":    role,
 		"exp":     time.Now().Add(expiry).Unix(),
 		"type":    "access",
 	}
@@ -52,9 +53,11 @@ func ValidateToken(tokenStr, secret string) (*Claims, error) {
 
 	userID, _ := claims["user_id"].(string)
 	email, _ := claims["email"].(string)
+	role, _ := claims["role"].(string)
 
 	return &Claims{
 		UserID: userID,
 		Email:  email,
+		Role:   role,
 	}, nil
 }

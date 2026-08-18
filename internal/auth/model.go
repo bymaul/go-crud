@@ -27,5 +27,6 @@ type RefreshRequest struct {
 type Claims struct {
 	UserID string
 	Email  string
+	Role   string
 	Exp    time.Time
 }
