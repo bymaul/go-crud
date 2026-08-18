@@ -66,27 +66,27 @@ func main() {
 
 	mux.HandleFunc("GET /health", healthHandler.Check)
 
-	mux.HandleFunc("POST /api/auth/register", authHandler.Register)
-	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
-	mux.HandleFunc("POST /api/auth/refresh", authHandler.Refresh)
+	mux.HandleFunc("POST /api/v1/auth/register", authHandler.Register)
+	mux.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
+	mux.HandleFunc("POST /api/v1/auth/refresh", authHandler.Refresh)
 
-	mux.HandleFunc("GET /api/users", userHandler.List)
-	mux.HandleFunc("GET /api/users/{id}", userHandler.GetByID)
-	mux.HandleFunc("POST /api/users", userHandler.Create)
-	mux.HandleFunc("PUT /api/users/{id}", userHandler.Update)
-	mux.HandleFunc("DELETE /api/users/{id}", userHandler.Delete)
+	mux.HandleFunc("GET /api/v1/users", userHandler.List)
+	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetByID)
+	mux.HandleFunc("POST /api/v1/users", userHandler.Create)
+	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.Update)
+	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.Delete)
 
-	mux.HandleFunc("GET /api/posts", postHandler.List)
-	mux.HandleFunc("GET /api/posts/{id}", postHandler.GetByID)
-	mux.HandleFunc("POST /api/posts", postHandler.Create)
-	mux.HandleFunc("PUT /api/posts/{id}", postHandler.Update)
-	mux.HandleFunc("DELETE /api/posts/{id}", postHandler.Delete)
+	mux.HandleFunc("GET /api/v1/posts", postHandler.List)
+	mux.HandleFunc("GET /api/v1/posts/{id}", postHandler.GetByID)
+	mux.HandleFunc("POST /api/v1/posts", postHandler.Create)
+	mux.HandleFunc("PUT /api/v1/posts/{id}", postHandler.Update)
+	mux.HandleFunc("DELETE /api/v1/posts/{id}", postHandler.Delete)
 
-	mux.HandleFunc("GET /api/comments", commentHandler.ListByPostID)
-	mux.HandleFunc("GET /api/comments/{id}", commentHandler.GetByID)
-	mux.HandleFunc("POST /api/comments", commentHandler.Create)
-	mux.HandleFunc("PUT /api/comments/{id}", commentHandler.Update)
-	mux.HandleFunc("DELETE /api/comments/{id}", commentHandler.Delete)
+	mux.HandleFunc("GET /api/v1/comments", commentHandler.ListByPostID)
+	mux.HandleFunc("GET /api/v1/comments/{id}", commentHandler.GetByID)
+	mux.HandleFunc("POST /api/v1/comments", commentHandler.Create)
+	mux.HandleFunc("PUT /api/v1/comments/{id}", commentHandler.Update)
+	mux.HandleFunc("DELETE /api/v1/comments/{id}", commentHandler.Delete)
 
 	handler := middleware.Chain(
 		mux,

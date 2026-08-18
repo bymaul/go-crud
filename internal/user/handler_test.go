@@ -73,7 +73,7 @@ func TestHandler_Create(t *testing.T) {
 			Name: "Alice", Email: "alice@example.com", Password: "secret123",
 		}).Return(expected, nil)
 
-		req := httptest.NewRequest(http.MethodPost, "/api/users", bytes.NewBufferString(reqBody))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 
@@ -92,7 +92,7 @@ func TestHandler_Create(t *testing.T) {
 	t.Run("invalid body", func(t *testing.T) {
 		svc.ExpectedCalls = nil
 
-		req := httptest.NewRequest(http.MethodPost, "/api/users", bytes.NewBufferString("not json"))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewBufferString("not json"))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 
@@ -109,7 +109,7 @@ func TestHandler_Create(t *testing.T) {
 		svc.On("Create", mock.Anything, mock.Anything).
 			Return(nil, user.ErrConflict)
 
-		req := httptest.NewRequest(http.MethodPost, "/api/users", bytes.NewBufferString(reqBody))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/users", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 
@@ -129,7 +129,7 @@ func TestHandler_GetByID(t *testing.T) {
 		expected := &user.User{ID: "test-uuid", Name: "Alice"}
 		svc.On("GetByID", mock.Anything, "test-uuid").Return(expected, nil)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/users/test-uuid", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/users/test-uuid", nil)
 		req.SetPathValue("id", "test-uuid")
 		rr := httptest.NewRecorder()
 
@@ -143,7 +143,7 @@ func TestHandler_GetByID(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("GetByID", mock.Anything, "missing-id").Return(nil, user.ErrNotFound)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/users/missing-id", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/users/missing-id", nil)
 		req.SetPathValue("id", "missing-id")
 		rr := httptest.NewRecorder()
 
@@ -166,7 +166,7 @@ func TestHandler_List(t *testing.T) {
 		}
 		svc.On("List", mock.Anything, pagination.Params{Page: 1, Limit: 20, Offset: 0}).Return(users, 2, nil)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/users", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/users", nil)
 		rr := httptest.NewRecorder()
 
 		h.List(rr, req)
@@ -187,7 +187,7 @@ func TestHandler_List(t *testing.T) {
 		users := []user.User{{ID: "1"}}
 		svc.On("List", mock.Anything, pagination.Params{Page: 2, Limit: 5, Offset: 5}).Return(users, 20, nil)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/users?page=2&limit=5", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/users?page=2&limit=5", nil)
 		rr := httptest.NewRecorder()
 
 		h.List(rr, req)
@@ -209,7 +209,7 @@ func TestHandler_Update(t *testing.T) {
 		svc.On("Update", mock.Anything, "test-uuid", user.UpdateUserRequest{Name: &name}).
 			Return(expected, nil)
 
-		req := httptest.NewRequest(http.MethodPut, "/api/users/test-uuid", bytes.NewBufferString(reqBody))
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/test-uuid", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "test-uuid")
 		rr := httptest.NewRecorder()
@@ -227,7 +227,7 @@ func TestHandler_Update(t *testing.T) {
 			Return(nil, user.ErrNotFound)
 
 		reqBody := `{"name":"X"}`
-		req := httptest.NewRequest(http.MethodPut, "/api/users/missing-id", bytes.NewBufferString(reqBody))
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/missing-id", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "missing-id")
 		rr := httptest.NewRecorder()
@@ -247,7 +247,7 @@ func TestHandler_Delete(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("Delete", mock.Anything, "test-uuid").Return(nil)
 
-		req := httptest.NewRequest(http.MethodDelete, "/api/users/test-uuid", nil)
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/test-uuid", nil)
 		req.SetPathValue("id", "test-uuid")
 		rr := httptest.NewRecorder()
 
@@ -261,7 +261,7 @@ func TestHandler_Delete(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("Delete", mock.Anything, "missing-id").Return(user.ErrNotFound)
 
-		req := httptest.NewRequest(http.MethodDelete, "/api/users/missing-id", nil)
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/missing-id", nil)
 		req.SetPathValue("id", "missing-id")
 		rr := httptest.NewRecorder()
 

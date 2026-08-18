@@ -67,7 +67,7 @@ func TestHandler_Create(t *testing.T) {
 			PostID: "post-1", UserID: "user-1", Body: "Great post!",
 		}).Return(expected, nil)
 
-		req := httptest.NewRequest(http.MethodPost, "/api/comments", bytes.NewBufferString(reqBody))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/comments", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 
@@ -80,7 +80,7 @@ func TestHandler_Create(t *testing.T) {
 	t.Run("invalid body", func(t *testing.T) {
 		svc.ExpectedCalls = nil
 
-		req := httptest.NewRequest(http.MethodPost, "/api/comments", bytes.NewBufferString("bad"))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/comments", bytes.NewBufferString("bad"))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 
@@ -95,7 +95,7 @@ func TestHandler_Create(t *testing.T) {
 		svc.On("Create", mock.Anything, mock.Anything).Return(nil, comment.ErrInvalidPost)
 
 		reqBody := `{"post_id":"invalid","user_id":"user-1","body":"Hi"}`
-		req := httptest.NewRequest(http.MethodPost, "/api/comments", bytes.NewBufferString(reqBody))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/comments", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 
@@ -114,7 +114,7 @@ func TestHandler_GetByID(t *testing.T) {
 		expected := &comment.Comment{ID: "c-1", Body: "Nice"}
 		svc.On("GetByID", mock.Anything, "c-1").Return(expected, nil)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/comments/c-1", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/comments/c-1", nil)
 		req.SetPathValue("id", "c-1")
 		rr := httptest.NewRecorder()
 
@@ -127,7 +127,7 @@ func TestHandler_GetByID(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("GetByID", mock.Anything, "missing").Return(nil, comment.ErrNotFound)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/comments/missing", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/comments/missing", nil)
 		req.SetPathValue("id", "missing")
 		rr := httptest.NewRecorder()
 
@@ -146,7 +146,7 @@ func TestHandler_ListByPostID(t *testing.T) {
 		comments := []comment.Comment{{ID: "1"}, {ID: "2"}}
 		svc.On("ListByPostID", mock.Anything, "post-1", pagination.Params{Page: 1, Limit: 20, Offset: 0}).Return(comments, 2, nil)
 
-		req := httptest.NewRequest(http.MethodGet, "/api/comments?post_id=post-1", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/comments?post_id=post-1", nil)
 		rr := httptest.NewRecorder()
 
 		h.ListByPostID(rr, req)
@@ -158,7 +158,7 @@ func TestHandler_ListByPostID(t *testing.T) {
 	t.Run("missing post_id", func(t *testing.T) {
 		svc.ExpectedCalls = nil
 
-		req := httptest.NewRequest(http.MethodGet, "/api/comments", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/comments", nil)
 		rr := httptest.NewRecorder()
 
 		h.ListByPostID(rr, req)
@@ -178,7 +178,7 @@ func TestHandler_Update(t *testing.T) {
 		expected := &comment.Comment{ID: "c-1", Body: "Updated body"}
 		svc.On("Update", mock.Anything, "c-1", comment.UpdateCommentRequest{Body: &body}).Return(expected, nil)
 
-		req := httptest.NewRequest(http.MethodPut, "/api/comments/c-1", bytes.NewBufferString(`{"body":"Updated body"}`))
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/comments/c-1", bytes.NewBufferString(`{"body":"Updated body"}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "c-1")
 		rr := httptest.NewRecorder()
@@ -194,7 +194,7 @@ func TestHandler_Update(t *testing.T) {
 		body := "X"
 		svc.On("Update", mock.Anything, "missing", comment.UpdateCommentRequest{Body: &body}).Return(nil, comment.ErrNotFound)
 
-		req := httptest.NewRequest(http.MethodPut, "/api/comments/missing", bytes.NewBufferString(`{"body":"X"}`))
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/comments/missing", bytes.NewBufferString(`{"body":"X"}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "missing")
 		rr := httptest.NewRecorder()
@@ -213,7 +213,7 @@ func TestHandler_Delete(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("Delete", mock.Anything, "c-1").Return(nil)
 
-		req := httptest.NewRequest(http.MethodDelete, "/api/comments/c-1", nil)
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/comments/c-1", nil)
 		req.SetPathValue("id", "c-1")
 		rr := httptest.NewRecorder()
 
@@ -227,7 +227,7 @@ func TestHandler_Delete(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("Delete", mock.Anything, "missing").Return(comment.ErrNotFound)
 
-		req := httptest.NewRequest(http.MethodDelete, "/api/comments/missing", nil)
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/comments/missing", nil)
 		req.SetPathValue("id", "missing")
 		rr := httptest.NewRecorder()
 

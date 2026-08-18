@@ -20,7 +20,7 @@ go-crud/
 ├── Makefile
 ├── .golangci.yml
 └── internal/
-    ├── cmd/api/main.go          # Entry point, DI wiring, routing
+    ├── cmd/api/v1/main.go          # Entry point, DI wiring, routing
     ├── config/config.go         # Environment configuration
     ├── database/
     │   ├── database.go          # pgxpool connection
@@ -81,7 +81,7 @@ docker compose up -d
 ### 2. Run the server (migrations run automatically)
 
 ```bash
-go run ./internal/cmd/api/
+go run ./internal/cmd/api/v1/
 ```
 
 The server starts on `http://localhost:8080`.
@@ -128,40 +128,40 @@ go test ./internal/user/ -run TestRepository -v
 
 | Method | Path | Body | Description |
 |--------|------|------|-------------|
-| `POST` | `/api/auth/register` | `{"name", "email", "password"}` | Register new user |
-| `POST` | `/api/auth/login` | `{"email", "password"}` | Login and get tokens |
-| `POST` | `/api/auth/refresh` | `{"refresh_token"}` | Refresh access token |
+| `POST` | `/api/v1/auth/register` | `{"name", "email", "password"}` | Register new user |
+| `POST` | `/api/v1/auth/login` | `{"email", "password"}` | Login and get tokens |
+| `POST` | `/api/v1/auth/refresh` | `{"refresh_token"}` | Refresh access token |
 
 ### Users
 
 | Method | Path | Body | Description |
 |--------|------|------|-------------|
-| `POST` | `/api/users` | `{"name", "email", "password"}` | Create user |
-| `GET` | `/api/users?page=1&limit=20` | - | List users (paginated) |
-| `GET` | `/api/users/{id}` | - | Get user by ID |
-| `PUT` | `/api/users/{id}` | `{"name"?, "email"?}` | Update user |
-| `DELETE` | `/api/users/{id}` | - | Delete user |
+| `POST` | `/api/v1/users` | `{"name", "email", "password"}` | Create user |
+| `GET` | `/api/v1/users?page=1&limit=20` | - | List users (paginated) |
+| `GET` | `/api/v1/users/{id}` | - | Get user by ID |
+| `PUT` | `/api/v1/users/{id}` | `{"name"?, "email"?}` | Update user |
+| `DELETE` | `/api/v1/users/{id}` | - | Delete user |
 
 ### Posts
 
 | Method | Path | Body | Description |
 |--------|------|------|-------------|
-| `POST` | `/api/posts` | `{"user_id", "title", "content"}` | Create post |
-| `GET` | `/api/posts?page=1&limit=20` | - | List all posts (paginated) |
-| `GET` | `/api/posts?user_id={id}&page=1&limit=20` | - | List posts by user (paginated) |
-| `GET` | `/api/posts/{id}` | - | Get post by ID |
-| `PUT` | `/api/posts/{id}` | `{"title"?, "content"?}` | Update post |
-| `DELETE` | `/api/posts/{id}` | - | Delete post |
+| `POST` | `/api/v1/posts` | `{"user_id", "title", "content"}` | Create post |
+| `GET` | `/api/v1/posts?page=1&limit=20` | - | List all posts (paginated) |
+| `GET` | `/api/v1/posts?user_id={id}&page=1&limit=20` | - | List posts by user (paginated) |
+| `GET` | `/api/v1/posts/{id}` | - | Get post by ID |
+| `PUT` | `/api/v1/posts/{id}` | `{"title"?, "content"?}` | Update post |
+| `DELETE` | `/api/v1/posts/{id}` | - | Delete post |
 
 ### Comments
 
 | Method | Path | Body | Description |
 |--------|------|------|-------------|
-| `POST` | `/api/comments` | `{"post_id", "user_id", "body"}` | Create comment |
-| `GET` | `/api/comments?post_id={id}&page=1&limit=20` | - | List comments by post (paginated) |
-| `GET` | `/api/comments/{id}` | - | Get comment by ID |
-| `PUT` | `/api/comments/{id}` | `{"body"?}` | Update comment |
-| `DELETE` | `/api/comments/{id}` | - | Delete comment |
+| `POST` | `/api/v1/comments` | `{"post_id", "user_id", "body"}` | Create comment |
+| `GET` | `/api/v1/comments?post_id={id}&page=1&limit=20` | - | List comments by post (paginated) |
+| `GET` | `/api/v1/comments/{id}` | - | Get comment by ID |
+| `PUT` | `/api/v1/comments/{id}` | `{"body"?}` | Update comment |
+| `DELETE` | `/api/v1/comments/{id}` | - | Delete comment |
 
 ### Pagination
 
@@ -183,29 +183,29 @@ Query parameters: `page` (default 1), `limit` (default 20, max 100).
 
 ```bash
 # Register a user
-curl -X POST http://localhost:8080/api/auth/register \
+curl -X POST http://localhost:8080/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{"name":"Alice","email":"alice@example.com","password":"secret123"}'
 
 # Login
-curl -X POST http://localhost:8080/api/auth/login \
+curl -X POST http://localhost:8080/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"alice@example.com","password":"secret123"}'
 
 # Create a post (with auth token)
-curl -X POST http://localhost:8080/api/posts \
+curl -X POST http://localhost:8080/api/v1/posts \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <access_token>" \
   -d '{"user_id":"<user-uuid>","title":"Hello World","content":"My first post"}'
 
 # List posts with pagination
-curl "http://localhost:8080/api/posts?page=1&limit=10"
+curl "http://localhost:8080/api/v1/posts?page=1&limit=10"
 
 # List posts by user
-curl "http://localhost:8080/api/posts?user_id=<user-uuid>&page=1&limit=10"
+curl "http://localhost:8080/api/v1/posts?user_id=<user-uuid>&page=1&limit=10"
 
 # Refresh access token
-curl -X POST http://localhost:8080/api/auth/refresh \
+curl -X POST http://localhost:8080/api/v1/auth/refresh \
   -H "Content-Type: application/json" \
   -d '{"refresh_token":"<refresh_token>"}'
 ```
@@ -261,7 +261,7 @@ All requests are logged as JSON via `log/slog`:
   "level": "INFO",
   "msg": "request",
   "method": "GET",
-  "path": "/api/posts",
+  "path": "/api/v1/posts",
   "status": 200,
   "duration": "1.2ms",
   "request_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
