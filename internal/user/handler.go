@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/bymaul/go-crud/internal/middleware"
 	"github.com/bymaul/go-crud/internal/pagination"
 	"github.com/bymaul/go-crud/internal/response"
 )
@@ -73,10 +74,21 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
+	userID := middleware.GetUserID(r)
+	role := r.Context().Value(middleware.RoleKey).(string)
+	if id != userID && role != middleware.RoleAdmin {
+		response.Error(w, http.StatusForbidden, "you can only update your own profile")
+		return
+	}
+
 	var req UpdateUserRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		response.Error(w, http.StatusBadRequest, "invalid request body")
 		return
+	}
+
+	if role != middleware.RoleAdmin {
+		req.Role = nil
 	}
 
 	u, err := h.svc.Update(r.Context(), id, req)

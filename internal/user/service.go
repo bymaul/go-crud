@@ -8,6 +8,7 @@ import (
 	"github.com/go-playground/validator/v10"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/bymaul/go-crud/internal/middleware"
 	"github.com/bymaul/go-crud/internal/pagination"
 )
 
@@ -46,7 +47,7 @@ func (s *service) Create(ctx context.Context, req CreateUserRequest) (*User, err
 
 	role := req.Role
 	if role == "" {
-		role = RoleUser
+		role = middleware.RoleUser
 	}
 
 	u := &User{

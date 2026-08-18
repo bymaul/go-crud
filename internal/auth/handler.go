@@ -119,20 +119,6 @@ func RequireAuth(secret string) func(http.Handler) http.Handler {
 	}
 }
 
-func GetUserID(r *http.Request) string {
-	if id, ok := r.Context().Value(middleware.UserIDKey).(string); ok {
-		return id
-	}
-	return ""
-}
-
-func GetRole(r *http.Request) string {
-	if role, ok := r.Context().Value(middleware.RoleKey).(string); ok {
-		return role
-	}
-	return ""
-}
-
 func ParseDuration(s string) time.Duration {
 	d, err := time.ParseDuration(s)
 	if err != nil {

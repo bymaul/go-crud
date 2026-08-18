@@ -10,12 +10,6 @@ var (
 	ErrConflict = errors.New("user with this email already exists")
 )
 
-const (
-	RoleAdmin = "admin"
-	RoleEditor = "editor"
-	RoleUser  = "user"
-)
-
 type User struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`

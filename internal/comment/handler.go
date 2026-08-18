@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/bymaul/go-crud/internal/middleware"
 	"github.com/bymaul/go-crud/internal/pagination"
 	"github.com/bymaul/go-crud/internal/response"
 )
@@ -23,6 +24,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		response.Error(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+
+	req.UserID = middleware.GetUserID(r)
 
 	c, err := h.svc.Create(r.Context(), req)
 	if err != nil {
@@ -79,6 +82,23 @@ func (h *Handler) ListByPostID(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
+	existing, err := h.svc.GetByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			response.Error(w, http.StatusNotFound, err.Error())
+			return
+		}
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	userID := middleware.GetUserID(r)
+	role := r.Context().Value(middleware.RoleKey).(string)
+	if existing.UserID != userID && role != middleware.RoleAdmin {
+		response.Error(w, http.StatusForbidden, "you can only update your own comments")
+		return
+	}
+
 	var req UpdateCommentRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		response.Error(w, http.StatusBadRequest, "invalid request body")
@@ -105,6 +125,23 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+
+	existing, err := h.svc.GetByID(r.Context(), id)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			response.Error(w, http.StatusNotFound, err.Error())
+			return
+		}
+		response.Error(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+
+	userID := middleware.GetUserID(r)
+	role := r.Context().Value(middleware.RoleKey).(string)
+	if existing.UserID != userID && role != middleware.RoleAdmin {
+		response.Error(w, http.StatusForbidden, "you can only delete your own comments")
+		return
+	}
 
 	if err := h.svc.Delete(r.Context(), id); err != nil {
 		if errors.Is(err, ErrNotFound) {

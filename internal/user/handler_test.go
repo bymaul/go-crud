@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
+	"github.com/bymaul/go-crud/internal/middleware"
 	"github.com/bymaul/go-crud/internal/pagination"
 	"github.com/bymaul/go-crud/internal/user"
 )
@@ -212,6 +213,7 @@ func TestHandler_Update(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/test-uuid", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "test-uuid")
+		req = withAuthContext(req, "test-uuid", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Update(rr, req)
@@ -230,6 +232,7 @@ func TestHandler_Update(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/missing-id", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "missing-id")
+		req = withAuthContext(req, "missing-id", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Update(rr, req)
@@ -249,6 +252,7 @@ func TestHandler_Delete(t *testing.T) {
 
 		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/test-uuid", nil)
 		req.SetPathValue("id", "test-uuid")
+		req = withAuthContext(req, "test-uuid", middleware.RoleAdmin)
 		rr := httptest.NewRecorder()
 
 		h.Delete(rr, req)
@@ -263,6 +267,7 @@ func TestHandler_Delete(t *testing.T) {
 
 		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/missing-id", nil)
 		req.SetPathValue("id", "missing-id")
+		req = withAuthContext(req, "missing-id", middleware.RoleAdmin)
 		rr := httptest.NewRecorder()
 
 		h.Delete(rr, req)
@@ -277,4 +282,10 @@ func requireNoError(t *testing.T, err error) {
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
+}
+
+func withAuthContext(r *http.Request, userID, role string) *http.Request {
+	ctx := context.WithValue(r.Context(), middleware.UserIDKey, userID)
+	ctx = context.WithValue(ctx, middleware.RoleKey, role)
+	return r.WithContext(ctx)
 }

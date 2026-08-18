@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 
+	"github.com/bymaul/go-crud/internal/middleware"
 	"github.com/bymaul/go-crud/internal/pagination"
 	"github.com/bymaul/go-crud/internal/post"
 )
@@ -71,14 +72,15 @@ func TestHandler_Create(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		svc.ExpectedCalls = nil
-		reqBody := `{"user_id":"00000000-0000-0000-0000-000000000001","title":"Hello","content":"World"}`
+		reqBody := `{"title":"Hello","content":"World"}`
 		expected := &post.Post{ID: "post-1", Title: "Hello", Content: "World", CreatedAt: time.Now(), UpdatedAt: time.Now()}
 		svc.On("Create", mock.Anything, post.CreatePostRequest{
-			UserID: "00000000-0000-0000-0000-000000000001", Title: "Hello", Content: "World",
+			UserID: "user-1", Title: "Hello", Content: "World",
 		}).Return(expected, nil)
 
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/posts", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Create(rr, req)
@@ -104,9 +106,10 @@ func TestHandler_Create(t *testing.T) {
 		svc.ExpectedCalls = nil
 		svc.On("Create", mock.Anything, mock.Anything).Return(nil, post.ErrInvalidUser)
 
-		reqBody := `{"user_id":"invalid","title":"Hello","content":"World"}`
+		reqBody := `{"title":"Hello","content":"World"}`
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/posts", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
+		req = withAuthContext(req, "invalid-user", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Create(rr, req)
@@ -189,12 +192,15 @@ func TestHandler_Update(t *testing.T) {
 		svc.ExpectedCalls = nil
 		title := "Updated"
 		reqBody := `{"title":"Updated"}`
-		expected := &post.Post{ID: "post-1", Title: "Updated"}
+		existing := &post.Post{ID: "post-1", UserID: "user-1", Title: "Old"}
+		expected := &post.Post{ID: "post-1", UserID: "user-1", Title: "Updated"}
+		svc.On("GetByID", mock.Anything, "post-1").Return(existing, nil)
 		svc.On("Update", mock.Anything, "post-1", post.UpdatePostRequest{Title: &title}).Return(expected, nil)
 
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/posts/post-1", bytes.NewBufferString(reqBody))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "post-1")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Update(rr, req)
@@ -205,17 +211,33 @@ func TestHandler_Update(t *testing.T) {
 
 	t.Run("not found", func(t *testing.T) {
 		svc.ExpectedCalls = nil
-		title := "X"
-		svc.On("Update", mock.Anything, "missing", post.UpdatePostRequest{Title: &title}).Return(nil, post.ErrNotFound)
+		svc.On("GetByID", mock.Anything, "missing").Return(nil, post.ErrNotFound)
 
 		req := httptest.NewRequest(http.MethodPut, "/api/v1/posts/missing", bytes.NewBufferString(`{"title":"X"}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.SetPathValue("id", "missing")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Update(rr, req)
 
 		assert.Equal(t, http.StatusNotFound, rr.Code)
+	})
+
+	t.Run("forbidden", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+		existing := &post.Post{ID: "post-1", UserID: "other-user", Title: "Old"}
+		svc.On("GetByID", mock.Anything, "post-1").Return(existing, nil)
+
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/posts/post-1", bytes.NewBufferString(`{"title":"X"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.SetPathValue("id", "post-1")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
+		rr := httptest.NewRecorder()
+
+		h.Update(rr, req)
+
+		assert.Equal(t, http.StatusForbidden, rr.Code)
 	})
 }
 
@@ -225,10 +247,13 @@ func TestHandler_Delete(t *testing.T) {
 
 	t.Run("success", func(t *testing.T) {
 		svc.ExpectedCalls = nil
+		existing := &post.Post{ID: "post-1", UserID: "user-1"}
+		svc.On("GetByID", mock.Anything, "post-1").Return(existing, nil)
 		svc.On("Delete", mock.Anything, "post-1").Return(nil)
 
 		req := httptest.NewRequest(http.MethodDelete, "/api/v1/posts/post-1", nil)
 		req.SetPathValue("id", "post-1")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Delete(rr, req)
@@ -239,15 +264,31 @@ func TestHandler_Delete(t *testing.T) {
 
 	t.Run("not found", func(t *testing.T) {
 		svc.ExpectedCalls = nil
-		svc.On("Delete", mock.Anything, "missing").Return(post.ErrNotFound)
+		svc.On("GetByID", mock.Anything, "missing").Return(nil, post.ErrNotFound)
 
 		req := httptest.NewRequest(http.MethodDelete, "/api/v1/posts/missing", nil)
 		req.SetPathValue("id", "missing")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
 		rr := httptest.NewRecorder()
 
 		h.Delete(rr, req)
 
 		assert.Equal(t, http.StatusNotFound, rr.Code)
+	})
+
+	t.Run("forbidden", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+		existing := &post.Post{ID: "post-1", UserID: "other-user"}
+		svc.On("GetByID", mock.Anything, "post-1").Return(existing, nil)
+
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/posts/post-1", nil)
+		req.SetPathValue("id", "post-1")
+		req = withAuthContext(req, "user-1", middleware.RoleUser)
+		rr := httptest.NewRecorder()
+
+		h.Delete(rr, req)
+
+		assert.Equal(t, http.StatusForbidden, rr.Code)
 	})
 }
 
@@ -261,4 +302,10 @@ func requireNoError(t *testing.T, err error) {
 func decodeJSON(t *testing.T, data []byte, v any) {
 	t.Helper()
 	requireNoError(t, json.Unmarshal(data, v))
+}
+
+func withAuthContext(r *http.Request, userID, role string) *http.Request {
+	ctx := context.WithValue(r.Context(), middleware.UserIDKey, userID)
+	ctx = context.WithValue(ctx, middleware.RoleKey, role)
+	return r.WithContext(ctx)
 }

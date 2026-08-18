@@ -12,9 +12,31 @@ import (
 
 type contextKey string
 
-const RequestIDKey contextKey = "request_id"
-const UserIDKey contextKey = "user_id"
-const RoleKey contextKey = "role"
+const (
+	RequestIDKey contextKey = "request_id"
+	UserIDKey   contextKey = "user_id"
+	RoleKey     contextKey = "role"
+)
+
+const (
+	RoleAdmin  = "admin"
+	RoleEditor = "editor"
+	RoleUser   = "user"
+)
+
+func GetUserID(r *http.Request) string {
+	if id, ok := r.Context().Value(UserIDKey).(string); ok {
+		return id
+	}
+	return ""
+}
+
+func GetRole(r *http.Request) string {
+	if role, ok := r.Context().Value(RoleKey).(string); ok {
+		return role
+	}
+	return ""
+}
 
 func Chain(h http.Handler, mws ...func(http.Handler) http.Handler) http.Handler {
 	for i := len(mws) - 1; i >= 0; i-- {
