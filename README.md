@@ -15,19 +15,21 @@ REST API for a blog platform with Users, Posts, and Comments domains. Built with
 
 ```
 go-crud/
-├── Dockerfile                   # Multi-stage build
+├── Dockerfile
 ├── docker-compose.yml
 ├── Makefile
 ├── .golangci.yml
 └── internal/
-    ├── cmd/api/v1/main.go          # Entry point, DI wiring, routing
+    ├── cmd/api/
+    │   └── main.go              # Entry point, DI wiring, versioned routing
     ├── config/config.go         # Environment configuration
     ├── database/
     │   ├── database.go          # pgxpool connection
     │   ├── migrate.go           # Auto-migrations with go:embed
     │   └── migrations/
     │       ├── 001_init.sql     #   Users, posts, comments schema
-    │       └── 002_add_refresh_tokens.sql
+    │       ├── 002_add_refresh_tokens.sql
+    │       └── 003_add_role_to_users.sql
     ├── auth/                    # Authentication domain
     │   ├── model.go             #   Token pair, login/refresh requests
     │   ├── jwt.go               #   JWT token generation and validation
@@ -45,7 +47,9 @@ go-crud/
     ├── post/                    # Post domain (same layout)
     ├── comment/                 # Comment domain (same layout)
     ├── middleware/               # HTTP middleware
-    │   └── middleware.go        #   Recovery, RequestID, Logger, CORS
+    │   ├── middleware.go        #   Recovery, RequestID, Logger, CORS
+    │   ├── rbac.go              #   RequireRole, context helpers
+    │   └── rbac_test.go         #   Unit tests
     ├── response/                # Shared JSON response helpers
     │   └── response.go
     ├── health/                  # Health check endpoint
@@ -229,7 +233,7 @@ curl -X POST http://localhost:8080/api/v1/auth/login \
 curl -X POST http://localhost:8080/api/v1/posts \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <access_token>" \
-  -d '{"user_id":"<user-uuid>","title":"Hello World","content":"My first post"}'
+  -d '{"title":"Hello World","content":"My first post"}'
 
 # List posts with pagination
 curl "http://localhost:8080/api/v1/posts?page=1&limit=10"
@@ -266,6 +270,7 @@ Validation errors include field-level details:
 |--------|---------|
 | `400` | Invalid request body |
 | `401` | Unauthorized (missing or invalid token) |
+| `403` | Forbidden (insufficient permissions) |
 | `404` | Resource not found |
 | `409` | Conflict (e.g. duplicate email) |
 | `422` | Validation error |
@@ -276,13 +281,13 @@ Validation errors include field-level details:
 UUID primary keys with `gen_random_uuid()`, `TIMESTAMPTZ` timestamps, and cascade deletes:
 
 ```sql
-users:          id, name, email (unique), password, created_at, updated_at
+users:          id, name, email (unique), password, role, created_at, updated_at
 posts:          id, user_id (FK -> users), title, content, created_at, updated_at
 comments:       id, post_id (FK -> posts), user_id (FK -> users), body, created_at, updated_at
 refresh_tokens: id, user_id (FK -> users), token (unique), expires_at
 ```
 
-Indexes on all foreign key columns for query performance.
+Indexes on all foreign key columns and users.role for RBAC queries.
 
 ## Structured Logging
 
@@ -303,9 +308,11 @@ All requests are logged as JSON via `log/slog`:
 
 ## Middleware Chain
 
-Applied in order: Recovery -> RequestID -> Logger -> CORS
+Applied in order: Recovery -> RequestID -> Logger -> CORS -> RequireAuth -> RequireRole
 
 - **Recovery**: Catches panics and returns 500
 - **RequestID**: Reads `X-Request-ID` header or generates UUID
 - **Logger**: Logs each request with method, path, status, duration
 - **CORS**: Sets permissive CORS headers for development
+- **RequireAuth**: Validates JWT token, sets user ID and role in context
+- **RequireRole**: Checks user role against allowed roles (admin bypasses all checks)
