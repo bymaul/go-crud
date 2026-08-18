@@ -1,0 +1,126 @@
+package main
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/bymaul/go-crud/internal/auth"
+	"github.com/bymaul/go-crud/internal/comment"
+	"github.com/bymaul/go-crud/internal/config"
+	"github.com/bymaul/go-crud/internal/database"
+	"github.com/bymaul/go-crud/internal/health"
+	"github.com/bymaul/go-crud/internal/logger"
+	"github.com/bymaul/go-crud/internal/middleware"
+	"github.com/bymaul/go-crud/internal/post"
+	"github.com/bymaul/go-crud/internal/user"
+)
+
+func main() {
+	cfg := config.Load()
+
+	logger.Setup(cfg.LogLevel)
+
+	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer cancel()
+
+	if cfg.MigrateOnStart {
+		slog.Info("running migrations on start")
+		if err := database.Migrate(ctx, cfg.DatabaseURL); err != nil {
+			slog.Error("migration failed", slog.Any("error", err))
+		}
+	}
+
+	pool, err := database.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		slog.Error("database connection failed", slog.Any("error", err))
+		os.Exit(1)
+	}
+	defer pool.Close()
+
+	userRepo := user.NewRepository(pool)
+	userSvc := user.NewService(userRepo)
+	userHandler := user.NewHandler(userSvc)
+
+	postRepo := post.NewRepository(pool)
+	postSvc := post.NewService(postRepo, userRepo)
+	postHandler := post.NewHandler(postSvc)
+
+	commentRepo := comment.NewRepository(pool)
+	commentSvc := comment.NewService(commentRepo, postRepo)
+	commentHandler := comment.NewHandler(commentSvc)
+
+	tokenStore := auth.NewTokenRepository(pool)
+	accessExp := auth.ParseDuration(cfg.JWTAccessExpiry)
+	refreshExp := auth.ParseDuration(cfg.JWTRefreshExpiry)
+	authSvc := auth.NewService(userRepo, userSvc, tokenStore, cfg.JWTSecret, accessExp, refreshExp)
+	authHandler := auth.NewHandler(authSvc)
+
+	healthHandler := health.NewHandler(pool)
+
+	mux := http.NewServeMux()
+
+	mux.HandleFunc("GET /health", healthHandler.Check)
+
+	mux.HandleFunc("POST /api/auth/register", authHandler.Register)
+	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
+	mux.HandleFunc("POST /api/auth/refresh", authHandler.Refresh)
+
+	mux.HandleFunc("GET /api/users", userHandler.List)
+	mux.HandleFunc("GET /api/users/{id}", userHandler.GetByID)
+	mux.HandleFunc("POST /api/users", userHandler.Create)
+	mux.HandleFunc("PUT /api/users/{id}", userHandler.Update)
+	mux.HandleFunc("DELETE /api/users/{id}", userHandler.Delete)
+
+	mux.HandleFunc("GET /api/posts", postHandler.List)
+	mux.HandleFunc("GET /api/posts/{id}", postHandler.GetByID)
+	mux.HandleFunc("POST /api/posts", postHandler.Create)
+	mux.HandleFunc("PUT /api/posts/{id}", postHandler.Update)
+	mux.HandleFunc("DELETE /api/posts/{id}", postHandler.Delete)
+
+	mux.HandleFunc("GET /api/comments", commentHandler.ListByPostID)
+	mux.HandleFunc("GET /api/comments/{id}", commentHandler.GetByID)
+	mux.HandleFunc("POST /api/comments", commentHandler.Create)
+	mux.HandleFunc("PUT /api/comments/{id}", commentHandler.Update)
+	mux.HandleFunc("DELETE /api/comments/{id}", commentHandler.Delete)
+
+	handler := middleware.Chain(
+		mux,
+		middleware.Recovery,
+		middleware.RequestID,
+		middleware.Logger,
+		middleware.CORS,
+	)
+
+	srv := &http.Server{
+		Addr:         ":" + cfg.Port,
+		Handler:      handler,
+		ReadTimeout:  10 * time.Second,
+		WriteTimeout: 10 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+
+	go func() {
+		slog.Info("server starting", slog.String("port", cfg.Port))
+		if err := srv.ListenAndServe(); err != http.ErrServerClosed {
+			slog.Error("server error", slog.Any("error", err))
+		}
+	}()
+
+	<-ctx.Done()
+	slog.Info("shutting down server...")
+
+	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer shutdownCancel()
+
+	if err := srv.Shutdown(shutdownCtx); err != nil {
+		slog.Error("server forced to shutdown", slog.Any("error", err))
+	}
+
+	slog.Info("server exited")
+	os.Exit(0)
+}
