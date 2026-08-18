@@ -62,6 +62,17 @@ func main() {
 
 	healthHandler := health.NewHandler(pool)
 
+	requireAuth := auth.RequireAuth(cfg.JWTSecret)
+	withAuth := func(h http.HandlerFunc, mws ...func(http.Handler) http.Handler) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			var handler http.Handler = http.HandlerFunc(h)
+			for i := len(mws) - 1; i >= 0; i-- {
+				handler = mws[i](handler)
+			}
+			handler.ServeHTTP(w, r)
+		}
+	}
+
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", healthHandler.Check)
@@ -70,23 +81,23 @@ func main() {
 	mux.HandleFunc("POST /api/v1/auth/login", authHandler.Login)
 	mux.HandleFunc("POST /api/v1/auth/refresh", authHandler.Refresh)
 
-	mux.HandleFunc("GET /api/v1/users", userHandler.List)
-	mux.HandleFunc("GET /api/v1/users/{id}", userHandler.GetByID)
-	mux.HandleFunc("POST /api/v1/users", userHandler.Create)
-	mux.HandleFunc("PUT /api/v1/users/{id}", userHandler.Update)
-	mux.HandleFunc("DELETE /api/v1/users/{id}", userHandler.Delete)
+	mux.HandleFunc("GET /api/v1/users", withAuth(userHandler.List, requireAuth))
+	mux.HandleFunc("GET /api/v1/users/{id}", withAuth(userHandler.GetByID, requireAuth))
+	mux.HandleFunc("POST /api/v1/users", withAuth(userHandler.Create, requireAuth))
+	mux.HandleFunc("PUT /api/v1/users/{id}", withAuth(userHandler.Update, requireAuth))
+	mux.HandleFunc("DELETE /api/v1/users/{id}", withAuth(userHandler.Delete, requireAuth, middleware.RequireRole(user.RoleAdmin)))
 
-	mux.HandleFunc("GET /api/v1/posts", postHandler.List)
-	mux.HandleFunc("GET /api/v1/posts/{id}", postHandler.GetByID)
-	mux.HandleFunc("POST /api/v1/posts", postHandler.Create)
-	mux.HandleFunc("PUT /api/v1/posts/{id}", postHandler.Update)
-	mux.HandleFunc("DELETE /api/v1/posts/{id}", postHandler.Delete)
+	mux.HandleFunc("GET /api/v1/posts", withAuth(postHandler.List, requireAuth))
+	mux.HandleFunc("GET /api/v1/posts/{id}", withAuth(postHandler.GetByID, requireAuth))
+	mux.HandleFunc("POST /api/v1/posts", withAuth(postHandler.Create, requireAuth))
+	mux.HandleFunc("PUT /api/v1/posts/{id}", withAuth(postHandler.Update, requireAuth))
+	mux.HandleFunc("DELETE /api/v1/posts/{id}", withAuth(postHandler.Delete, requireAuth))
 
-	mux.HandleFunc("GET /api/v1/comments", commentHandler.ListByPostID)
-	mux.HandleFunc("GET /api/v1/comments/{id}", commentHandler.GetByID)
-	mux.HandleFunc("POST /api/v1/comments", commentHandler.Create)
-	mux.HandleFunc("PUT /api/v1/comments/{id}", commentHandler.Update)
-	mux.HandleFunc("DELETE /api/v1/comments/{id}", commentHandler.Delete)
+	mux.HandleFunc("GET /api/v1/comments", withAuth(commentHandler.ListByPostID, requireAuth))
+	mux.HandleFunc("GET /api/v1/comments/{id}", withAuth(commentHandler.GetByID, requireAuth))
+	mux.HandleFunc("POST /api/v1/comments", withAuth(commentHandler.Create, requireAuth))
+	mux.HandleFunc("PUT /api/v1/comments/{id}", withAuth(commentHandler.Update, requireAuth))
+	mux.HandleFunc("DELETE /api/v1/comments/{id}", withAuth(commentHandler.Delete, requireAuth))
 
 	handler := middleware.Chain(
 		mux,
