@@ -44,10 +44,16 @@ func (s *service) Create(ctx context.Context, req CreateUserRequest) (*User, err
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
 
+	role := req.Role
+	if role == "" {
+		role = RoleUser
+	}
+
 	u := &User{
 		Name:     req.Name,
 		Email:    req.Email,
 		Password: string(hashed),
+		Role:     role,
 	}
 
 	if err := s.repo.Create(ctx, u); err != nil {
@@ -80,6 +86,9 @@ func (s *service) Update(ctx context.Context, id string, req UpdateUserRequest) 
 	}
 	if req.Email != nil {
 		u.Email = *req.Email
+	}
+	if req.Role != nil {
+		u.Role = *req.Role
 	}
 
 	if err := s.repo.Update(ctx, u); err != nil {

@@ -28,23 +28,23 @@ func NewRepository(pool *pgxpool.Pool) Repository {
 
 func (r *repository) Create(ctx context.Context, u *User) error {
 	query := `
-		INSERT INTO users (name, email, password)
-		VALUES ($1, $2, $3)
+		INSERT INTO users (name, email, password, role)
+		VALUES ($1, $2, $3, $4)
 		RETURNING id, created_at, updated_at`
 
-	return r.pool.QueryRow(ctx, query, u.Name, u.Email, u.Password).
+	return r.pool.QueryRow(ctx, query, u.Name, u.Email, u.Password, u.Role).
 		Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt)
 }
 
 func (r *repository) GetByID(ctx context.Context, id string) (*User, error) {
 	query := `
-		SELECT id, name, email, password, created_at, updated_at
+		SELECT id, name, email, role, password, created_at, updated_at
 		FROM users
 		WHERE id = $1`
 
 	u := &User{}
 	err := r.pool.QueryRow(ctx, query, id).
-		Scan(&u.ID, &u.Name, &u.Email, &u.Password, &u.CreatedAt, &u.UpdatedAt)
+		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Password, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("user not found: %w", ErrNotFound)
 	}
@@ -56,13 +56,13 @@ func (r *repository) GetByID(ctx context.Context, id string) (*User, error) {
 
 func (r *repository) GetByEmail(ctx context.Context, email string) (*User, error) {
 	query := `
-		SELECT id, name, email, password, created_at, updated_at
+		SELECT id, name, email, role, password, created_at, updated_at
 		FROM users
 		WHERE email = $1`
 
 	u := &User{}
 	err := r.pool.QueryRow(ctx, query, email).
-		Scan(&u.ID, &u.Name, &u.Email, &u.Password, &u.CreatedAt, &u.UpdatedAt)
+		Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Password, &u.CreatedAt, &u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("user not found: %w", ErrNotFound)
 	}
@@ -80,7 +80,7 @@ func (r *repository) List(ctx context.Context, offset, limit int) ([]User, int, 
 	}
 
 	query := `
-		SELECT id, name, email, password, created_at, updated_at
+		SELECT id, name, email, role, password, created_at, updated_at
 		FROM users
 		ORDER BY created_at DESC
 		LIMIT $1 OFFSET $2`
@@ -94,7 +94,7 @@ func (r *repository) List(ctx context.Context, offset, limit int) ([]User, int, 
 	var users []User
 	for rows.Next() {
 		var u User
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Password, &u.CreatedAt, &u.UpdatedAt); err != nil {
+		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.Password, &u.CreatedAt, &u.UpdatedAt); err != nil {
 			return nil, 0, fmt.Errorf("scan user: %w", err)
 		}
 		users = append(users, u)
@@ -108,11 +108,11 @@ func (r *repository) List(ctx context.Context, offset, limit int) ([]User, int, 
 func (r *repository) Update(ctx context.Context, u *User) error {
 	query := `
 		UPDATE users
-		SET name = $1, email = $2, updated_at = NOW()
-		WHERE id = $3
+		SET name = $1, email = $2, role = $3, updated_at = NOW()
+		WHERE id = $4
 		RETURNING updated_at`
 
-	err := r.pool.QueryRow(ctx, query, u.Name, u.Email, u.ID).Scan(&u.UpdatedAt)
+	err := r.pool.QueryRow(ctx, query, u.Name, u.Email, u.Role, u.ID).Scan(&u.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("user not found: %w", ErrNotFound)
 	}
