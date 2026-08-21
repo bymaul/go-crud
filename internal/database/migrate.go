@@ -23,6 +23,22 @@ func Migrate(ctx context.Context, databaseURL string) error {
 	}
 	defer pool.Close()
 
+	var hasDirty bool
+	err = pool.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM information_schema.columns
+		WHERE table_name = 'schema_migrations' AND column_name = 'dirty'
+	)`).Scan(&hasDirty)
+	if err != nil {
+		return fmt.Errorf("checking schema_migrations schema: %w", err)
+	}
+	if hasDirty {
+		slog.Info("dropping legacy schema_migrations table")
+		_, err = pool.Exec(ctx, `DROP TABLE schema_migrations`)
+		if err != nil {
+			return fmt.Errorf("dropping legacy schema_migrations table: %w", err)
+		}
+	}
+
 	_, err = pool.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (
 		version BIGINT PRIMARY KEY,
 		applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
