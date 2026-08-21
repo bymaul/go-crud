@@ -289,6 +289,52 @@ refresh_tokens: id, user_id (FK -> users), token (unique), expires_at
 
 Indexes on all foreign key columns and users.role for RBAC queries.
 
+### ERD
+
+```mermaid
+erDiagram
+    users {
+        uuid id PK
+        varchar name
+        varchar email UK
+        varchar password
+        varchar role
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    posts {
+        uuid id PK
+        uuid user_id FK
+        varchar title
+        text content
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    comments {
+        uuid id PK
+        uuid post_id FK
+        uuid user_id FK
+        text body
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    refresh_tokens {
+        uuid id PK
+        uuid user_id FK
+        varchar token UK
+        timestamptz expires_at
+        timestamptz created_at
+    }
+
+    users ||--o{ posts : "creates"
+    users ||--o{ comments : "creates"
+    users ||--o{ refresh_tokens : "has"
+    posts ||--o{ comments : "has"
+```
+
 ## Structured Logging
 
 All requests are logged as JSON via `log/slog`:
