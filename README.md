@@ -85,7 +85,7 @@ docker compose up -d
 ### 2. Run the server (migrations run automatically)
 
 ```bash
-go run ./internal/cmd/api/v1/
+go run ./internal/cmd/api
 ```
 
 The server starts on `http://localhost:8080`.
