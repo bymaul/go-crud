@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/go-playground/validator/v10"
 	"golang.org/x/crypto/bcrypt"
@@ -31,6 +32,8 @@ func NewService(repo Repository) Service {
 }
 
 func (s *service) Create(ctx context.Context, req CreateUserRequest) (*User, error) {
+	req.Email = normalizeEmail(req.Email)
+
 	if err := validate.Struct(req); err != nil {
 		return nil, &ValidationError{Errors: translateErrors(err)}
 	}
@@ -86,7 +89,9 @@ func (s *service) Update(ctx context.Context, id string, req UpdateUserRequest) 
 		u.Name = *req.Name
 	}
 	if req.Email != nil {
-		u.Email = *req.Email
+		normalized := normalizeEmail(*req.Email)
+		u.Email = normalized
+		req.Email = &normalized
 	}
 	if req.Role != nil {
 		u.Role = *req.Role
@@ -101,6 +106,10 @@ func (s *service) Update(ctx context.Context, id string, req UpdateUserRequest) 
 
 func (s *service) Delete(ctx context.Context, id string) error {
 	return s.repo.Delete(ctx, id)
+}
+
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }
 
 func translateErrors(err error) map[string]string {

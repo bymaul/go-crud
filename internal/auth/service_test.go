@@ -136,6 +136,20 @@ func TestService_Refresh_RejectsAccessToken(t *testing.T) {
 	require.ErrorIs(t, err, ErrInvalidToken)
 }
 
+func TestService_Login_NormalizesEmail(t *testing.T) {
+	reader := new(mockUserReader)
+	store := new(mockTokenStore)
+	svc := newTestService(t, reader, nil, store)
+
+	reader.On("GetByEmail", mock.Anything, "alice@example.com").Return(hashedTestUser("alice@example.com"), nil)
+	store.On("SaveRefreshToken", mock.Anything, "user-1", mock.Anything, mock.Anything).Return(nil)
+
+	_, err := svc.Login(context.Background(), LoginRequest{Email: "  Alice@Example.COM  ", Password: "password"})
+
+	require.NoError(t, err)
+	reader.AssertCalled(t, "GetByEmail", mock.Anything, "alice@example.com")
+}
+
 func TestService_Login_PropagatesSaveError(t *testing.T) {
 	reader := new(mockUserReader)
 	store := new(mockTokenStore)

@@ -63,7 +63,7 @@ func (r *repository) GetByEmail(ctx context.Context, email string) (*User, error
 	query := `
 		SELECT id, name, email, role, password, created_at, updated_at
 		FROM users
-		WHERE email = $1`
+		WHERE LOWER(email) = LOWER($1)`
 
 	u := &User{}
 	err := r.pool.QueryRow(ctx, query, email).

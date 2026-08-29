@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/go-playground/validator/v10"
@@ -66,6 +67,8 @@ func (s *Service) Register(ctx context.Context, req user.CreateUserRequest) (*us
 }
 
 func (s *Service) Login(ctx context.Context, req LoginRequest) (*TokenPair, error) {
+	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+
 	if err := validate.Struct(req); err != nil {
 		return nil, &user.ValidationError{Errors: translateErrors(err)}
 	}

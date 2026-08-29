@@ -105,6 +105,7 @@ func main() {
 		middleware.RequestID,
 		middleware.Logger,
 		middleware.CORS,
+		middleware.MaxBodySize,
 	)
 
 	srv := &http.Server{

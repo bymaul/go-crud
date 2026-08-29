@@ -64,7 +64,7 @@ func (r *repository) ListByPostID(ctx context.Context, postID string, offset, li
 		SELECT id, post_id, user_id, body, created_at, updated_at
 		FROM comments
 		WHERE post_id = $1
-		ORDER BY created_at DESC
+		ORDER BY created_at ASC, id ASC
 		LIMIT $2 OFFSET $3`
 
 	rows, err := r.pool.Query(ctx, query, postID, limit, offset)

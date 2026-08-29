@@ -73,6 +73,21 @@ func TestService_Create_Success(t *testing.T) {
 	repo.AssertExpectations(t)
 }
 
+func TestService_Create_NormalizesEmail(t *testing.T) {
+	repo := new(mockRepo)
+	svc := user.NewService(repo)
+
+	repo.On("GetByEmail", mock.Anything, "alice@example.com").Return(nil, user.ErrNotFound)
+	repo.On("Create", mock.Anything, mock.AnythingOfType("*user.User")).Return(nil)
+
+	req := user.CreateUserRequest{Name: "Alice", Email: "  Alice@Example.COM  ", Password: "secret123"}
+	u, err := svc.Create(context.Background(), req)
+
+	require.NoError(t, err)
+	assert.Equal(t, "alice@example.com", u.Email)
+	repo.AssertExpectations(t)
+}
+
 func TestService_Create_Conflict(t *testing.T) {
 	repo := new(mockRepo)
 	svc := user.NewService(repo)

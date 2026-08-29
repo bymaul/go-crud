@@ -354,11 +354,12 @@ All requests are logged as JSON via `log/slog`:
 
 ## Middleware Chain
 
-Applied in order: Recovery -> RequestID -> Logger -> CORS -> RequireAuth -> RequireRole
+Applied in order: Recovery -> RequestID -> Logger -> CORS -> MaxBodySize -> RequireAuth -> RequireRole
 
 - **Recovery**: Catches panics and returns 500
 - **RequestID**: Reads `X-Request-ID` header or generates UUID
 - **Logger**: Logs each request with method, path, status, duration
 - **CORS**: Sets permissive CORS headers for development
+- **MaxBodySize**: Rejects request bodies over 1 MiB
 - **RequireAuth**: Validates JWT token, sets user ID and role in context
 - **RequireRole**: Checks user role against allowed roles (admin bypasses all checks)

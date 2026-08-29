@@ -10,6 +10,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const maxBodyBytes = 1 << 20 // 1 MiB
+
 type contextKey string
 
 const (
@@ -113,6 +115,13 @@ func CORS(next http.Handler) http.Handler {
 			return
 		}
 
+		next.ServeHTTP(w, r)
+	})
+}
+
+func MaxBodySize(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 		next.ServeHTTP(w, r)
 	})
 }
