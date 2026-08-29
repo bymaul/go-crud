@@ -87,14 +87,14 @@ func main() {
 	mux.HandleFunc("PUT /api/v1/users/{id}", withAuth(userHandler.Update, requireAuth))
 	mux.HandleFunc("DELETE /api/v1/users/{id}", withAuth(userHandler.Delete, requireAuth, middleware.RequireRole(middleware.RoleAdmin)))
 
-	mux.HandleFunc("GET /api/v1/posts", withAuth(postHandler.List, requireAuth))
-	mux.HandleFunc("GET /api/v1/posts/{id}", withAuth(postHandler.GetByID, requireAuth))
+	mux.HandleFunc("GET /api/v1/posts", postHandler.List)
+	mux.HandleFunc("GET /api/v1/posts/{id}", postHandler.GetByID)
 	mux.HandleFunc("POST /api/v1/posts", withAuth(postHandler.Create, requireAuth))
 	mux.HandleFunc("PUT /api/v1/posts/{id}", withAuth(postHandler.Update, requireAuth))
 	mux.HandleFunc("DELETE /api/v1/posts/{id}", withAuth(postHandler.Delete, requireAuth))
 
-	mux.HandleFunc("GET /api/v1/comments", withAuth(commentHandler.ListByPostID, requireAuth))
-	mux.HandleFunc("GET /api/v1/comments/{id}", withAuth(commentHandler.GetByID, requireAuth))
+	mux.HandleFunc("GET /api/v1/comments", commentHandler.ListByPostID)
+	mux.HandleFunc("GET /api/v1/comments/{id}", commentHandler.GetByID)
 	mux.HandleFunc("POST /api/v1/comments", withAuth(commentHandler.Create, requireAuth))
 	mux.HandleFunc("PUT /api/v1/comments/{id}", withAuth(commentHandler.Update, requireAuth))
 	mux.HandleFunc("DELETE /api/v1/comments/{id}", withAuth(commentHandler.Delete, requireAuth))

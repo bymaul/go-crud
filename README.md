@@ -148,23 +148,23 @@ All endpoints are versioned under `/api/v1/`.
 | `PUT` | `/api/v1/users/{id}` | `{"name"?, "email"?, "role"?}` | self / admin | Update user (role change: admin only) |
 | `DELETE` | `/api/v1/users/{id}` | - | admin | Delete user |
 
-### Posts (Authenticated)
+### Posts (Read-only Public, Write Authenticated)
 
 | Method | Path | Body | Roles | Description |
 |--------|------|------|-------|-------------|
-| `GET` | `/api/v1/posts?page=1&limit=20` | - | any | List all posts (paginated) |
-| `GET` | `/api/v1/posts?user_id={id}&page=1&limit=20` | - | any | List posts by user (paginated) |
-| `GET` | `/api/v1/posts/{id}` | - | any | Get post by ID |
+| `GET` | `/api/v1/posts?page=1&limit=20` | - | public | List all posts (paginated) |
+| `GET` | `/api/v1/posts?user_id={id}&page=1&limit=20` | - | public | List posts by user (paginated) |
+| `GET` | `/api/v1/posts/{id}` | - | public | Get post by ID |
 | `POST` | `/api/v1/posts` | `{"title", "content"}` | any | Create post (user_id from token) |
 | `PUT` | `/api/v1/posts/{id}` | `{"title"?, "content"?}` | owner / admin | Update post |
 | `DELETE` | `/api/v1/posts/{id}` | - | owner / admin | Delete post |
 
-### Comments (Authenticated)
+### Comments (Read-only Public, Write Authenticated)
 
 | Method | Path | Body | Roles | Description |
 |--------|------|------|-------|-------------|
-| `GET` | `/api/v1/comments?post_id={id}&page=1&limit=20` | - | any | List comments by post (paginated) |
-| `GET` | `/api/v1/comments/{id}` | - | any | Get comment by ID |
+| `GET` | `/api/v1/comments?post_id={id}&page=1&limit=20` | - | public | List comments by post (paginated) |
+| `GET` | `/api/v1/comments/{id}` | - | public | Get comment by ID |
 | `POST` | `/api/v1/comments` | `{"post_id", "body"}` | any | Create comment (user_id from token) |
 | `PUT` | `/api/v1/comments/{id}` | `{"body"?}` | owner / admin | Update comment |
 | `DELETE` | `/api/v1/comments/{id}` | - | owner / admin | Delete comment |
@@ -192,7 +192,7 @@ All endpoints are versioned under `/api/v1/`.
 
 ### Authentication
 
-All protected endpoints require a Bearer token:
+All protected endpoints require a Bearer token. Read-only `GET` endpoints for posts and comments are public and do not require authentication:
 
 ```
 Authorization: Bearer <access_token>
