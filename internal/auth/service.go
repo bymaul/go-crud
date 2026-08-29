@@ -87,8 +87,7 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, 
 		return nil, ErrInvalidToken
 	}
 
-	token, err := ValidateToken(req.RefreshToken, s.secret)
-	if err != nil {
+	if _, err := ValidateToken(req.RefreshToken, s.secret, "refresh"); err != nil {
 		return nil, ErrInvalidToken
 	}
 
@@ -102,14 +101,15 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, 
 		return nil, ErrInvalidToken
 	}
 
-	_ = token
-	_ = token.UserID
+	if err := s.tokenStore.DeleteRefreshToken(ctx, req.RefreshToken); err != nil {
+		return nil, ErrInvalidToken
+	}
 
 	return s.generateTokenPair(ctx, u.ID, u.Email, u.Role)
 }
 
 func (s *Service) ValidateAccessToken(tokenStr string) (*Claims, error) {
-	return ValidateToken(tokenStr, s.secret)
+	return ValidateToken(tokenStr, s.secret, "access")
 }
 
 func (s *Service) generateTokenPair(ctx context.Context, userID, email, role string) (*TokenPair, error) {
@@ -124,7 +124,7 @@ func (s *Service) generateTokenPair(ctx context.Context, userID, email, role str
 	}
 
 	if err := s.tokenStore.SaveRefreshToken(ctx, userID, refreshToken, time.Now().Add(s.refreshExp)); err != nil {
-		slog.Error("failed to save refresh token", slog.String("user_id", userID), slog.Any("error", err))
+		return nil, fmt.Errorf("saving refresh token: %w", err)
 	}
 
 	return &TokenPair{

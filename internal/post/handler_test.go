@@ -239,6 +239,26 @@ func TestHandler_Update(t *testing.T) {
 
 		assert.Equal(t, http.StatusForbidden, rr.Code)
 	})
+
+	t.Run("success as editor", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+		title := "Updated"
+		existing := &post.Post{ID: "post-1", UserID: "other-user", Title: "Old"}
+		expected := &post.Post{ID: "post-1", UserID: "other-user", Title: "Updated"}
+		svc.On("GetByID", mock.Anything, "post-1").Return(existing, nil)
+		svc.On("Update", mock.Anything, "post-1", post.UpdatePostRequest{Title: &title}).Return(expected, nil)
+
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/posts/post-1", bytes.NewBufferString(`{"title":"Updated"}`))
+		req.Header.Set("Content-Type", "application/json")
+		req.SetPathValue("id", "post-1")
+		req = withAuthContext(req, "user-1", middleware.RoleEditor)
+		rr := httptest.NewRecorder()
+
+		h.Update(rr, req)
+
+		assert.Equal(t, http.StatusOK, rr.Code)
+		svc.AssertExpectations(t)
+	})
 }
 
 func TestHandler_Delete(t *testing.T) {
@@ -289,6 +309,23 @@ func TestHandler_Delete(t *testing.T) {
 		h.Delete(rr, req)
 
 		assert.Equal(t, http.StatusForbidden, rr.Code)
+	})
+
+	t.Run("success as editor", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+		existing := &post.Post{ID: "post-1", UserID: "other-user"}
+		svc.On("GetByID", mock.Anything, "post-1").Return(existing, nil)
+		svc.On("Delete", mock.Anything, "post-1").Return(nil)
+
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/posts/post-1", nil)
+		req.SetPathValue("id", "post-1")
+		req = withAuthContext(req, "user-1", middleware.RoleEditor)
+		rr := httptest.NewRecorder()
+
+		h.Delete(rr, req)
+
+		assert.Equal(t, http.StatusNoContent, rr.Code)
+		svc.AssertExpectations(t)
 	})
 }
 

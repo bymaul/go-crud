@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 func GenerateAccessToken(userID, email, role, secret string, expiry time.Duration) (string, error) {
@@ -22,6 +23,7 @@ func GenerateAccessToken(userID, email, role, secret string, expiry time.Duratio
 
 func GenerateRefreshToken(secret string, expiry time.Duration) (string, error) {
 	claims := jwt.MapClaims{
+		"jti":  uuid.NewString(),
 		"exp":  time.Now().Add(expiry).Unix(),
 		"type": "refresh",
 	}
@@ -30,7 +32,7 @@ func GenerateRefreshToken(secret string, expiry time.Duration) (string, error) {
 	return token.SignedString([]byte(secret))
 }
 
-func ValidateToken(tokenStr, secret string) (*Claims, error) {
+func ValidateToken(tokenStr, secret, expectedType string) (*Claims, error) {
 	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (any, error) {
 		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
@@ -47,7 +49,7 @@ func ValidateToken(tokenStr, secret string) (*Claims, error) {
 	}
 
 	tokenType, _ := claims["type"].(string)
-	if tokenType != "access" {
+	if tokenType != expectedType {
 		return nil, ErrInvalidToken
 	}
 

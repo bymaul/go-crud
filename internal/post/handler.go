@@ -99,8 +99,8 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	}
 
 	userID := middleware.GetUserID(r)
-	role := r.Context().Value(middleware.RoleKey).(string)
-	if existing.UserID != userID && role != middleware.RoleAdmin {
+	role := middleware.GetRole(r)
+	if existing.UserID != userID && role != middleware.RoleAdmin && role != middleware.RoleEditor {
 		response.Error(w, http.StatusForbidden, "you can only update your own posts")
 		return
 	}
@@ -143,8 +143,8 @@ func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	userID := middleware.GetUserID(r)
-	role := r.Context().Value(middleware.RoleKey).(string)
-	if existing.UserID != userID && role != middleware.RoleAdmin {
+	role := middleware.GetRole(r)
+	if existing.UserID != userID && role != middleware.RoleAdmin && role != middleware.RoleEditor {
 		response.Error(w, http.StatusForbidden, "you can only delete your own posts")
 		return
 	}

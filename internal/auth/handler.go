@@ -106,7 +106,7 @@ func RequireAuth(secret string) func(http.Handler) http.Handler {
 				return
 			}
 
-			claims, err := ValidateToken(parts[1], secret)
+			claims, err := ValidateToken(parts[1], secret, "access")
 			if err != nil {
 				response.Error(w, http.StatusUnauthorized, "invalid or expired token")
 				return

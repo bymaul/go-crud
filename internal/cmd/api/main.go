@@ -85,7 +85,7 @@ func main() {
 	mux.HandleFunc("GET /api/v1/users/{id}", withAuth(userHandler.GetByID, requireAuth))
 	mux.HandleFunc("POST /api/v1/users", withAuth(userHandler.Create, requireAuth))
 	mux.HandleFunc("PUT /api/v1/users/{id}", withAuth(userHandler.Update, requireAuth))
-	mux.HandleFunc("DELETE /api/v1/users/{id}", withAuth(userHandler.Delete, requireAuth, middleware.RequireRole(middleware.RoleAdmin)))
+	mux.HandleFunc("DELETE /api/v1/users/{id}", withAuth(userHandler.Delete, requireAuth))
 
 	mux.HandleFunc("GET /api/v1/posts", postHandler.List)
 	mux.HandleFunc("GET /api/v1/posts/{id}", postHandler.GetByID)

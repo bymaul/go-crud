@@ -75,7 +75,7 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
 	userID := middleware.GetUserID(r)
-	role := r.Context().Value(middleware.RoleKey).(string)
+	role := middleware.GetRole(r)
 	if id != userID && role != middleware.RoleAdmin {
 		response.Error(w, http.StatusForbidden, "you can only update your own profile")
 		return
@@ -102,6 +102,10 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 			response.Error(w, http.StatusNotFound, err.Error())
 			return
 		}
+		if errors.Is(err, ErrConflict) {
+			response.Error(w, http.StatusConflict, err.Error())
+			return
+		}
 		response.Error(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
@@ -111,6 +115,12 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+
+	userID := middleware.GetUserID(r)
+	if id != userID && middleware.GetRole(r) != middleware.RoleAdmin {
+		response.Error(w, http.StatusForbidden, "you can only delete your own account")
+		return
+	}
 
 	if err := h.svc.Delete(r.Context(), id); err != nil {
 		if errors.Is(err, ErrNotFound) {

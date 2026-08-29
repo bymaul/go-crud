@@ -240,6 +240,40 @@ func TestHandler_Update(t *testing.T) {
 		assert.Equal(t, http.StatusNotFound, rr.Code)
 		svc.AssertExpectations(t)
 	})
+
+	t.Run("conflict", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+		email := "taken@example.com"
+		svc.On("Update", mock.Anything, "test-uuid", user.UpdateUserRequest{Email: &email}).
+			Return(nil, user.ErrConflict)
+
+		reqBody := `{"email":"taken@example.com"}`
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/test-uuid", bytes.NewBufferString(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+		req.SetPathValue("id", "test-uuid")
+		req = withAuthContext(req, "test-uuid", middleware.RoleUser)
+		rr := httptest.NewRecorder()
+
+		h.Update(rr, req)
+
+		assert.Equal(t, http.StatusConflict, rr.Code)
+		svc.AssertExpectations(t)
+	})
+
+	t.Run("forbidden", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+
+		reqBody := `{"name":"X"}`
+		req := httptest.NewRequest(http.MethodPut, "/api/v1/users/other-uuid", bytes.NewBufferString(reqBody))
+		req.Header.Set("Content-Type", "application/json")
+		req.SetPathValue("id", "other-uuid")
+		req = withAuthContext(req, "test-uuid", middleware.RoleUser)
+		rr := httptest.NewRecorder()
+
+		h.Update(rr, req)
+
+		assert.Equal(t, http.StatusForbidden, rr.Code)
+	})
 }
 
 func TestHandler_Delete(t *testing.T) {
@@ -274,6 +308,34 @@ func TestHandler_Delete(t *testing.T) {
 
 		assert.Equal(t, http.StatusNotFound, rr.Code)
 		svc.AssertExpectations(t)
+	})
+
+	t.Run("self delete as user", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+		svc.On("Delete", mock.Anything, "test-uuid").Return(nil)
+
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/test-uuid", nil)
+		req.SetPathValue("id", "test-uuid")
+		req = withAuthContext(req, "test-uuid", middleware.RoleUser)
+		rr := httptest.NewRecorder()
+
+		h.Delete(rr, req)
+
+		assert.Equal(t, http.StatusNoContent, rr.Code)
+		svc.AssertExpectations(t)
+	})
+
+	t.Run("forbidden", func(t *testing.T) {
+		svc.ExpectedCalls = nil
+
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/users/other-uuid", nil)
+		req.SetPathValue("id", "other-uuid")
+		req = withAuthContext(req, "test-uuid", middleware.RoleUser)
+		rr := httptest.NewRecorder()
+
+		h.Delete(rr, req)
+
+		assert.Equal(t, http.StatusForbidden, rr.Code)
 	})
 }
 

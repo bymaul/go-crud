@@ -146,7 +146,7 @@ All endpoints are versioned under `/api/v1/`.
 | `GET` | `/api/v1/users/{id}` | - | any | Get user by ID |
 | `POST` | `/api/v1/users` | `{"name", "email", "password"}` | any | Create user |
 | `PUT` | `/api/v1/users/{id}` | `{"name"?, "email"?, "role"?}` | self / admin | Update user (role change: admin only) |
-| `DELETE` | `/api/v1/users/{id}` | - | admin | Delete user |
+| `DELETE` | `/api/v1/users/{id}` | - | self / admin | Delete user |
 
 ### Posts (Read-only Public, Write Authenticated)
 
@@ -156,8 +156,8 @@ All endpoints are versioned under `/api/v1/`.
 | `GET` | `/api/v1/posts?user_id={id}&page=1&limit=20` | - | public | List posts by user (paginated) |
 | `GET` | `/api/v1/posts/{id}` | - | public | Get post by ID |
 | `POST` | `/api/v1/posts` | `{"title", "content"}` | any | Create post (user_id from token) |
-| `PUT` | `/api/v1/posts/{id}` | `{"title"?, "content"?}` | owner / admin | Update post |
-| `DELETE` | `/api/v1/posts/{id}` | - | owner / admin | Delete post |
+| `PUT` | `/api/v1/posts/{id}` | `{"title"?, "content"?}` | owner / admin / editor | Update post |
+| `DELETE` | `/api/v1/posts/{id}` | - | owner / admin / editor | Delete post |
 
 ### Comments (Read-only Public, Write Authenticated)
 
@@ -166,8 +166,8 @@ All endpoints are versioned under `/api/v1/`.
 | `GET` | `/api/v1/comments?post_id={id}&page=1&limit=20` | - | public | List comments by post (paginated) |
 | `GET` | `/api/v1/comments/{id}` | - | public | Get comment by ID |
 | `POST` | `/api/v1/comments` | `{"post_id", "body"}` | any | Create comment (user_id from token) |
-| `PUT` | `/api/v1/comments/{id}` | `{"body"?}` | owner / admin | Update comment |
-| `DELETE` | `/api/v1/comments/{id}` | - | owner / admin | Delete comment |
+| `PUT` | `/api/v1/comments/{id}` | `{"body"?}` | owner / admin / editor | Update comment |
+| `DELETE` | `/api/v1/comments/{id}` | - | owner / admin / editor | Delete comment |
 
 ## RBAC (Role-Based Access Control)
 

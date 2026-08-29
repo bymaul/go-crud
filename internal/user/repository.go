@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -32,8 +33,12 @@ func (r *repository) Create(ctx context.Context, u *User) error {
 		VALUES ($1, $2, $3, $4)
 		RETURNING id, created_at, updated_at`
 
-	return r.pool.QueryRow(ctx, query, u.Name, u.Email, u.Password, u.Role).
+	err := r.pool.QueryRow(ctx, query, u.Name, u.Email, u.Password, u.Role).
 		Scan(&u.ID, &u.CreatedAt, &u.UpdatedAt)
+	if isUniqueViolation(err) {
+		return fmt.Errorf("email %s: %w", u.Email, ErrConflict)
+	}
+	return err
 }
 
 func (r *repository) GetByID(ctx context.Context, id string) (*User, error) {
@@ -116,10 +121,18 @@ func (r *repository) Update(ctx context.Context, u *User) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return fmt.Errorf("user not found: %w", ErrNotFound)
 	}
+	if isUniqueViolation(err) {
+		return fmt.Errorf("email %s: %w", u.Email, ErrConflict)
+	}
 	if err != nil {
 		return fmt.Errorf("update user: %w", err)
 	}
 	return nil
+}
+
+func isUniqueViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
 func (r *repository) Delete(ctx context.Context, id string) error {
