@@ -198,7 +198,7 @@ All protected endpoints require a Bearer token. Read-only `GET` endpoints for po
 Authorization: Bearer <access_token>
 ```
 
-The token is obtained via `/api/v1/auth/login` or `/api/v1/auth/register`.
+The token is obtained via `/api/v1/auth/login` (`/api/v1/auth/register` returns the created user, not tokens).
 
 ### Pagination
 

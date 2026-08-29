@@ -111,10 +111,6 @@ func (s *Service) Refresh(ctx context.Context, req RefreshRequest) (*TokenPair, 
 	return s.generateTokenPair(ctx, u.ID, u.Email, u.Role)
 }
 
-func (s *Service) ValidateAccessToken(tokenStr string) (*Claims, error) {
-	return ValidateToken(tokenStr, s.secret, "access")
-}
-
 func (s *Service) generateTokenPair(ctx context.Context, userID, email, role string) (*TokenPair, error) {
 	accessToken, err := GenerateAccessToken(userID, email, role, s.secret, s.accessExp)
 	if err != nil {
