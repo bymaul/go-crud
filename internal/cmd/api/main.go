@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"slices"
 	"syscall"
 	"time"
 
@@ -66,8 +67,8 @@ func main() {
 	withAuth := func(h http.HandlerFunc, mws ...func(http.Handler) http.Handler) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			var handler http.Handler = http.HandlerFunc(h)
-			for i := len(mws) - 1; i >= 0; i-- {
-				handler = mws[i](handler)
+			for _, mw := range slices.Backward(mws) {
+				handler = mw(handler)
 			}
 			handler.ServeHTTP(w, r)
 		}
